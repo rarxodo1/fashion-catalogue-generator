@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JUSTS.H.E. • Catalogue studio</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>JUSTS.H.E.</strong><span>CATALOGUE STUDIO</span><small id="connection">Connecting…</small></header>
+<main><h1>New catalogue</h1><p>Style one garment across a collection of square product photos.</p>
+<div class="layout"><form id="setup"><fieldset id="controls">
+<h2>Product references</h2>
+<label class="upload"><b>＋ &nbsp; Choose photos</b>JPEG, PNG or WebP · 4 files · 15 MB total<input type="file" id="photos" required multiple accept="image/jpeg,image/png,image/webp"></label>
+<div id="preview"></div>
+<div class="pair"><label>Product SKU<input name="sku" maxlength="40" pattern="[A-Za-z0-9_\-]+" required value="Look"></label>
+<label>Sizes<input name="sizes" maxlength="250" placeholder="S, M, L, XL"></label></div>
+<h2>Photo settings</h2>
+<div class="pair"><label>Models<select name="audience"><option>Women</option><option>Girls</option><option>Boys</option></select></label>
+<label id="ageLabel" hidden>Child age<input name="age" type="number" min="3" max="13" value="6" required></label>
+<label>Views<select name="views"><option value="Front">Front only</option><option value="Mixed">Mixed angles</option></select></label>
+<label>Quality<select name="quality"><option value="low">Low</option><option selected value="medium">Medium</option><option value="high">High</option></select></label></div>
+<label>Image count</label><div class="counts">
+<label><input type="radio" name="count" value="10" checked>10</label><label><input type="radio" name="count" value="30">30</label><label><input type="radio" name="count" value="50">50</label><label><input type="radio" name="count" value="70">70</label></div>
+<label>Garment details<textarea name="notes" maxlength="1500" placeholder="e.g. Keep the sleeves just above the elbow."></textarea></label>
+<label><input type="checkbox" name="demo" checked> Test with copies of the first photo</label>
+<button id="start">Run free test</button><small id="hint"></small></fieldset></form>
+<section><div class="bar"><h2 id="title">Shot plan</h2><span id="total"></span></div>
+<div id="progress" aria-live="polite"></div><div class="bar"><button hidden id="pause">Pause</button><a hidden id="download" href="/zip">Download ZIP ↓</a><button hidden id="reset">New batch</button></div>
+<div id="grid"></div></section></div></main>
+<script type="module" src="/ui.js"></script></body></html>

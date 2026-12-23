@@ -1,0 +1,7 @@
+{
+  "name": "fashion-catalogue-generator",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.15"},
+  "scripts": {"start":"node --env-file-if-exists=.env server.js", "test":"node --test"}
+}
