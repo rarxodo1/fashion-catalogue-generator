@@ -33,7 +33,7 @@ There is one in-memory `job` at a time, with images in a temporary folder delete
 - **Avoid duplicate charges.** `job.predictionId` is kept when polling or downloading fails, so Resume rechecks the paid prediction. It is cleared only after the image is saved or the prediction fails.
 - **Keep credentials on the server.** The Replicate token goes only to `api.replicate.com`, never to the output download. Output URLs must be HTTPS on `replicate.delivery`.
 - **Keep the server local.** It binds to loopback and checks Host and Origin. Do not loosen this without adding authentication and spending limits.
-- **Every scene and prop in a batch is unique**, and tests enforce it. The `props` list has exactly 70 entries, the largest batch size.
+- **Every scene and prop in a batch is unique**, and tests enforce it. The `props` list has 71 entries, enough for the largest batch of 70.
 - The Content Security Policy blocks inline scripts and styles. Use `ui.js` and `style.css`.
 
 ## Changes that span files
