@@ -1,3 +1,4 @@
+import {replicateClient} from './replicate.js'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {plan,prompt} from './plan.js'
@@ -9,12 +10,15 @@ import {join} from 'node:path'
 
 const host='127.0.0.1:8787', key=process.env.OPENAI_API_KEY
 const model=process.env.IMAGE_MODEL || 'gpt-image-2.6-sunburst'
+const token=process.env.REPLICATE_API_TOKEN?.trim()
+const replicate=replicateClient(token)
 const dir=await mkdtemp(join(tmpdir(),'catalogue-'))
 let job, busy=false
 const staticFiles={'/':'index.html','/ui.js':'ui.js','/plan.js':'plan.js','/style.css':'style.css'}
 const types={jpg:'image/jpeg',png:'image/png',webp:'image/webp',html:'text/html',js:'text/javascript',css:'text/css'}
 async function generate(j,i){
   if(j.demo) return j.photos[0]
+  if(j.provider==='replicate')return replicate(j,prompt(j.shots[i],j.notes))
   const form=new FormData()
   for(const photo of j.photos) form.append('image[]',new Blob([photo.data],{type:types[photo.ext]}),'reference.'+photo.ext)
   for(const [k,v] of Object.entries({model,prompt:prompt(j.shots[i],j.notes),quality:j.quality,size:'1024x1024',output_format:'jpeg',output_compression:'95'})) form.append(k,v)
@@ -34,6 +38,7 @@ async function run(j){
       const name=label+'.'+ext
       await writeFile(join(dir,name),data)
       j.files.push(name)
+      j.predictionId=null
     }
     j.status=j.files.length===j.shots.length?'Complete':'Paused'
   }catch(e){j.status='Paused. '+e.message}
@@ -79,7 +84,7 @@ createServer(async(req,res)=>{
         res.setHeader('Content-Type',types[file.split('.')[1]])
         return res.end(await readFile(new URL(file,import.meta.url)))
       }
-      if(path==='/status')return json({ready:!!key,model,busy,job:job&&{id:job.id,status:job.status,files:job.files,shots:job.shots,demo:job.demo}})
+      if(path==='/status')return json({ready:!!key,replicateReady:!!token,model,busy,job:job&&{id:job.id,provider:job.provider,status:job.status,files:job.files,shots:job.shots,demo:job.demo}})
       if(job && path==='/zip' && job.files.length){
         res.setHeader('Content-Type','application/zip')
         res.setHeader('Content-Disposition','attachment; filename="'+(job.demo?'test':job.sku)+'-catalogue.zip"')
@@ -97,7 +102,10 @@ createServer(async(req,res)=>{
     if(path==='/pause' && busy && job.id===data.id){job.status='Stopping';return json({})}
     if(busy)throw Error('Batch in progress')
     if(path==='/resume' && job && job.id===data.id && job.files.length<job.shots.length){run(job);return json({})}
-    if(path!=='/start'||(!key && data.demo!==true)||!['low','medium','high'].includes(data.quality)||
+    const provider=data.provider??'openai'
+    if(!['openai','replicate'].includes(provider))throw Error('Unknown provider')
+    const configured=provider==='replicate'?token:key
+    if(path!=='/start'||(!configured && data.demo!==true)||!['low','medium','high'].includes(data.quality)||
       !/^[a-z0-9_-]{1,40}$/i.test(data.sku)||data.notes.length>1500||data.sizes.length>250||
       !data.photos.length||data.photos.length>4)throw Error('Check settings and API key')
     const shots=plan(data)
@@ -107,7 +115,7 @@ createServer(async(req,res)=>{
       return {data:Buffer.from(b64,'base64'),ext:ext==='jpeg'?'jpg':ext}
     })
     if(job)for(const file of job.files)await rm(join(dir,file),{force:true})
-    job={id:randomUUID(),shots,photos,notes:data.notes,sku:data.sku,quality:data.quality,demo:data.demo===true,files:[]}
+    job={id:randomUUID(),provider,shots,photos,notes:data.notes,sku:data.sku,quality:data.quality,demo:data.demo===true,files:[]}
     run(job)
     json({})
   }catch(e){if(res.headersSent)return res.destroy();res.statusCode=400;json({error:e.message})}

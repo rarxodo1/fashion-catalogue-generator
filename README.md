@@ -1,29 +1,34 @@
 # JUSTS.H.E. Fashion Catalogue Generator
 
-Local single-user photo studio for Indian fashion listings. Plan 10, 30, 50 or 70 shots with varied light settings and props, upload up to four reference photos, and download the completed images as a ZIP.
+Create a single sample or a batch of 10, 30, 50 or 70 square catalogue photos. Choose Replicate FLUX.2 Pro or OpenAI. Free test mode copies your first upload and never contacts an AI provider.
 
-## Quick start
+## Start locally
 
-Install [Node.js](https://nodejs.org/) 24 LTS. Open a terminal in the folder containing package.json. No third-party packages are needed.
+1. Install [Node.js 24 LTS](https://nodejs.org/). Download and extract the [project ZIP](https://github.com/rarxodo1/fashion-catalogue-generator/archive/refs/heads/main.zip).
+2. On Windows, double-click **START-HERE.bat**. On other systems, run `npm start` in the extracted folder and open http://127.0.0.1:8787. No package installation is required.
+3. Choose up to four photos of the same product, in JPEG, PNG or WebP format, 15 MB total. Enter your SKU and optional comma-separated size labels. Each batch rotates through labels. A single sample uses the first label.
+4. Choose front views or mixed views (front, back, side, fabric detail and front lifestyle). Include reference photos for all requested angles. Choose one age per kidswear batch. Review the planned shots and run a free test to check ZIP export.
 
-    npm start
+## Enable paid generation
 
-Open http://127.0.0.1:8787 in your browser. Choose JPEG, PNG or WebP product photos (15 MB total). Keep test mode checked and select Run free test. The ZIP contains copies of the first upload to demonstrate naming and downloads. No AI requests occur in this mode.
+Stop the server with Ctrl+C. Open PowerShell in the project folder and create a local configuration file if needed.
 
-## Generate real photos
+    if (!(Test-Path .env)) { Copy-Item .env.example .env }
+    notepad .env
 
-1. Get an [OpenAI API key](https://platform.openai.com/api-keys) with image model access and review [API pricing](https://openai.com/api/pricing/).
-2. Stop the server with Ctrl+C. Copy .env.example to .env with PowerShell command `Copy-Item .env.example .env` or macOS/Linux command `cp .env.example .env`. Set OPENAI_API_KEY in .env. Keep this file private. Never upload it to GitHub.
-3. Run `npm start` again. Enter the SKU and exact comma-separated size labels manually. Sizes rotate in order. For kids, choose one age per batch and enter matching sizes. Mixed angles repeats front, back, side, fabric detail and front lifestyle. Include back and close-up references for best results.
-4. Uncheck test mode. Start with 10 at low quality to review the garment. Confirm the paid batch. Each shot sends all references and instructions to the [OpenAI image edits API](https://developers.openai.com/api/docs/guides/image-generation/) and requests one 1024 × 1024 JPEG. Use only authorized images. The model can be changed in .env.
-5. Pause takes effect after the current request. Download any completed shots while waiting. On failure check credentials, billing, model access or limits before resuming. Retrying a timed-out shot can incur another charge.
+On macOS or Linux use `cp -n .env.example .env` and edit .env locally. Keep credentials out of source control, screenshots and chat. Never put a real token in .env.example.
 
-Keep the server running. Refreshing the browser restores the active batch. Download your ZIP before starting another batch or stopping the server. Results are held in a temporary directory removed on normal shutdown. A crash can leave temporary files. Review each result for garment accuracy and model variation before listing. AI cannot guarantee exact reproduction or unique identities.
+- **Replicate** — Get a [Replicate API token](https://replicate.com/account/api-tokens). Paste it after `REPLICATE_API_TOKEN=` in .env. Check billing and [FLUX.2 Pro pricing](https://replicate.com/black-forest-labs/flux-2-pro). The app uploads the references through the Files API and reuses the uploaded URLs within a batch. Each shot submits a prompt with those URLs for a square 1 MP JPEG. The app polls the prediction and downloads its result.
+- **OpenAI** — Put your [OpenAI API key](https://platform.openai.com/api-keys) after `OPENAI_API_KEY=` in .env. Review [pricing](https://openai.com/api/pricing/). Each shot sends the photos and prompt to the image edits endpoint for a 1024 × 1024 JPEG. The quality selector applies only to OpenAI.
 
-## Hosting
+Save .env and restart the app. Select the configured provider, choose **1** image, clear **Test with copies of the first photo**, and confirm the paid request. Only upload photos you have permission to send. Inspect garment accuracy before running a larger batch. Each generated shot can incur a separate charge. A configured key indicator does not verify provider access or billing.
 
-GitHub stores the source. Run this application locally. GitHub Pages cannot run the Node backend. Keep the server bound to loopback. It has no public user authentication or spending controls.
+## Pause, resume and download
 
-## Tests
+Pause takes effect after the current shot. Download completed images before replacing a batch or stopping the server. Browser refresh restores the active batch while the process runs. The local server stores results in a temporary folder removed on normal shutdown. A crash can leave temporary files.
 
-Run `npm test` for shot planning, size rotation, child casting and batch limit checks.
+If polling or downloading fails, Resume rechecks the saved Replicate prediction ID. Output links can expire. If the initial submission timed out before an ID was received, check [Replicate predictions](https://replicate.com/predictions) before retrying to avoid duplicate charges. A failed or canceled prediction requires a new request. Restarting the server loses the batch and prediction IDs.
+
+## Development
+
+Run `npm test` for offline tests. These use simulated responses and do not check live model quality. The server binds to loopback for single-user use. Keep it local. Public deployment requires authentication, storage isolation and spending limits. Replicate provides model inference. The Node.js application runs separately.

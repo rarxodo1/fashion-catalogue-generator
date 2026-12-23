@@ -1,7 +1,7 @@
 import {plan} from './plan.js'
 const el=id=>document.getElementById(id)
 const form=el('setup'), fields=form.elements
-let job,ready=false,editing=false,urls=[],last=''
+let job,ready=false,replicateReady=false,editing=false,urls=[],last=''
 function settings(){
   const data=Object.fromEntries(new FormData(form))
   return {...data,age:+data.age,count:+data.count,demo:fields.demo.checked}
@@ -32,9 +32,14 @@ function preview(){
   if(el('controls').disabled)return
   const data=settings()
   el('ageLabel').hidden=data.audience==='Women'
-  el('start').textContent=data.demo?'Run free test':'Generate '+data.count+' images'
-  el('hint').textContent=data.demo?'Local copies only. No AI or charges.':ready?'Uploads references to OpenAI for each paid image.':'Add OPENAI_API_KEY to .env and restart.'
-  el('start').disabled=!data.demo&&!ready
+  const isReplicate=data.provider==='replicate'
+  const configured=isReplicate?replicateReady:ready
+  const name=isReplicate?'Replicate':'OpenAI'
+  const variable=isReplicate?'REPLICATE_API_TOKEN':'OPENAI_API_KEY'
+  el('qualityLabel').hidden=isReplicate
+  el('start').textContent=data.demo?'Run free test':'Generate '+data.count+(data.count===1?' image':' images')
+  el('hint').textContent=data.demo?'Local copies only. No AI or charges.':configured?'Paid generation via '+name+(isReplicate?' · 1 MP square JPEG.':'.'):'Add '+variable+' to .env and restart.'
+  el('start').disabled=!data.demo&&!configured
   try{render(plan(data))}catch(e){el('hint').textContent=e.message;el('start').disabled=true}
 }
 form.oninput=preview
@@ -46,11 +51,12 @@ el('photos').onchange=()=>{
 async function refresh(){
   const state=await (await fetch('/status')).json()
   ready=state.ready
-  el('connection').textContent=ready?'API key configured':'Test mode available'
+  replicateReady=state.replicateReady
+  el('connection').textContent=[replicateReady&&'Replicate',ready&&'OpenAI'].filter(Boolean).join(' + ')||'Test mode available'
   job=state.job
   if(!job||editing)return
   el('controls').disabled=true
-  el('title').textContent=job.demo?'Test copies':'Catalogue'
+  el('title').textContent=job.demo?'Test copies':job.provider==='replicate'?'Replicate catalogue':'OpenAI catalogue'
   el('progress').textContent=job.status+' · '+job.files.length+' of '+job.shots.length
   el('pause').hidden=job.status==='Complete'
   el('pause').textContent=state.busy?'Pause after current shot':'Resume'
@@ -84,7 +90,8 @@ form.onsubmit=async event=>{
   const data=settings(),files=[...el('photos').files]
   if(files.length>4||files.reduce((sum,f)=>sum+f.size,0)>15000000)return alert('Choose up to four photos totaling 15 MB or less.')
   if(job&&!confirm('Replace the previous batch and remove its files?'))return
-  if(!data.demo&&!confirm('Send references to OpenAI for up to '+data.count+' paid image requests?'))return
+  const service=data.provider==='replicate'?'Replicate (FLUX.2 Pro)':'OpenAI'
+  if(!data.demo&&!confirm('Send your references and instructions to '+service+' for up to '+data.count+' paid image request(s)?'))return
   el('start').disabled=true
   try{
     data.photos=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
@@ -97,5 +104,6 @@ form.onsubmit=async event=>{
   }finally{el('start').disabled=false}
 }
 await refresh()
+if(ready&&!replicateReady)fields.provider.value='openai'
 preview()
 setInterval(()=>refresh().catch(()=>el('connection').textContent='Server unavailable'),2000)

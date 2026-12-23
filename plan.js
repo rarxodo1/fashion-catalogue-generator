@@ -5,8 +5,8 @@ const tones = 'ivory,pale sage,blush,powder blue,cream,light sand,pale lilac'.sp
 const poses = 'arms relaxed,small step forward,one hand beside ear,weight on left foot,arms slightly away from sides,right heel raised,one hand behind back,feet together,one arm gently swinging,left toe pointed out'.split(',')
 export function plan({count, sizes, audience, views, age}) {
   const labels = sizes.split(',').map(x=>x.trim()).filter(Boolean)
-  if (![10,30,50,70].includes(count) || !['Women','Girls','Boys'].includes(audience) ||
-      !['Front','Mixed'].includes(views) || labels.length>count ||
+  if (![1,10,30,50,70].includes(count) || !['Women','Girls','Boys'].includes(audience) ||
+      !['Front','Mixed'].includes(views) || (count!==1 && labels.length>count) ||
       !Number.isInteger(age) || age<3 || age>13) throw Error('Check batch, age and size labels.')
   return Array.from({length:count},(_,i)=>{
     const view = views==='Front' ? 'Front' : ['Front','Back','Side','Fabric detail','Front lifestyle'][i%5]
